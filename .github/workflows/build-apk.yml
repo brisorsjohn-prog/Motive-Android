@@ -1,4 +1,3 @@
-# Save as: .github/workflows/android-build.yml
 name: Android Debug APK
 
 on:
@@ -10,10 +9,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        # The project lives in app/. Remove this block if app/'s contents are your repo root.
-        working-directory: app
 
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +17,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: app/package-lock.json
 
       - uses: actions/setup-java@v4
         with:
@@ -31,7 +25,6 @@ jobs:
 
       - uses: android-actions/setup-android@v3
 
-      # gradle-wrapper.jar isn't in the zip, so use Gradle 8.14.3 (the wrapper's version) directly.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.14.3
@@ -46,12 +39,12 @@ jobs:
         run: npx cap sync android
 
       - name: Build debug APK
-        working-directory: app/android
+        working-directory: android
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: motive-debug-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
