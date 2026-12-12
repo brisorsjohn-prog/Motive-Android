@@ -18,6 +18,21 @@ jobs:
           rm -rf app/node_modules
           ls app
 
+      - name: Fix missing Android resources
+        run: |
+          RES=app/android/app/src/main/res
+          sed -i 's#@mipmap/ic_launcher_foreground#@drawable/ic_launcher_foreground#g' \
+            $RES/values/styles.xml \
+            $RES/mipmap-anydpi-v26/ic_launcher.xml \
+            $RES/mipmap-anydpi-v26/ic_launcher_round.xml
+          mkdir -p $RES/drawable
+          cat > $RES/drawable/splash.xml << 'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#101113"/>
+          </shape>
+          XML
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
