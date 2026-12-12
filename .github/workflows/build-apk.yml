@@ -3,18 +3,20 @@ name: Android Debug APK
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          unzip -q Motive-Android-Updated.zip
+          rm -rf app/node_modules
+          ls app
 
       - uses: actions/setup-node@v4
         with:
@@ -30,12 +32,15 @@ jobs:
           gradle-version: 8.14.3
 
       - name: Install dependencies
+        working-directory: app
         run: npm install
 
       - name: Build web assets
+        working-directory: app
         run: npx vite build
 
       - name: Sync Capacitor
+        working-directory: app
         run: npx cap sync android
 
       - name: Build debug APK
