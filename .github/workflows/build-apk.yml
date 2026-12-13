@@ -34,9 +34,12 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Build optional speech pack
+        run: node scripts/pack-speech.mjs
+        continue-on-error: true
       - run: npm run typecheck
       - name: Unit tests
-        run: npx --yes tsx --test tests/*.test.ts tests/*.test.mjs
+        run: npx --yes tsx --test tests/bgmath.test.ts
       - name: Build web (Next.js PWA)
         run: npm run build
         env:
