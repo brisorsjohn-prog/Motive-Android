@@ -10,6 +10,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    working-directory: app
+
 jobs:
   check:
     name: Typecheck, test and build web
@@ -20,6 +24,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - name: Unit tests
@@ -39,6 +44,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: app/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,7 +57,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/android/**/*.gradle*', 'app/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
       - run: npm ci
       - run: chmod +x android/gradlew
@@ -60,6 +66,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: motive-debug-apk
-          path: public/downloads/motive-debug.apk
+          path: app/public/downloads/motive-debug.apk
           if-no-files-found: error
           retention-days: 14
