@@ -1,70 +1,65 @@
-name: Android Debug APK
+name: Build Motive
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
+jobs:
+  check:
+    name: Typecheck, test and build web
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Unzip project
-        run: |
-          unzip -q Motive-Android-Updated.zip
-          rm -rf app/node_modules
-          ls app
-
-      - name: Fix missing Android resources
-        run: |
-          RES=app/android/app/src/main/res
-          sed -i 's#@mipmap/ic_launcher_foreground#@drawable/ic_launcher_foreground#g' \
-            $RES/values/styles.xml \
-            $RES/mipmap-anydpi-v26/ic_launcher.xml \
-            $RES/mipmap-anydpi-v26/ic_launcher_round.xml
-          mkdir -p $RES/drawable
-          cat > $RES/drawable/splash.xml << 'XML'
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#101113"/>
-          </shape>
-          XML
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests
+        run: npx --yes tsx --test tests/*.test.ts tests/*.test.mjs
+      - name: Build web (Next.js PWA)
+        run: npm run build
+        env:
+          DATABASE_URL: postgres://user:pass@localhost:5432/motive
 
+  android:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
         with:
-          gradle-version: 8.14.3
-
-      - name: Install dependencies
-        working-directory: app
-        run: npm install
-
-      - name: Build web assets
-        working-directory: app
-        run: npx vite build
-
-      - name: Sync Capacitor
-        working-directory: app
-        run: npx cap sync android
-
-      - name: Build debug APK
-        working-directory: app/android
-        run: gradle --no-daemon :app:assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          packages: platform-tools platforms;android-36 build-tools;35.0.0 build-tools;36.0.0
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: npm ci
+      - run: chmod +x android/gradlew
+      - name: Build APK (Vite, Capacitor sync, Gradle)
+        run: node scripts/android.mjs
+      - uses: actions/upload-artifact@v4
         with:
           name: motive-debug-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: public/downloads/motive-debug.apk
           if-no-files-found: error
+          retention-days: 14
