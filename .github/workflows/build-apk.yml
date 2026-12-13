@@ -88,10 +88,17 @@ jobs:
         run: |
           gradle wrapper --gradle-version 8.14.3
           chmod +x gradlew
-      - name: Build APK (Vite, Capacitor sync, Gradle)
-        run: node scripts/android.mjs
-      - uses: actions/upload-artifact@v4
-        with:
+      - name: Add missing Android resources
+        working-directory: build/android/app/src/main/res
+        run: |
+          mkdir -p drawable mipmap-anydpi-v26
+          cp drawable-v24/ic_launcher_foreground.xml mipmap-anydpi-v26/ic_launcher_foreground.xml
+          cat > drawable/splash.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#0B0D14" />
+          </shape>
+          EOF
           name: motive-debug-apk
           path: build/public/downloads/motive-debug.apk
           if-no-files-found: error
